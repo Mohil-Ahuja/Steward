@@ -19,7 +19,7 @@ classifiers = [
 dependencies = [
   "fastapi>=0.115,<1",
   "uvicorn[standard]>=0.30,<1",
-  "sqlalchemy>=2.0,<3",
+  "sqlalchemy[asyncio]>=2.0,<3",
   "alembic>=1.13,<2",
   "pydantic>=2.9,<3",
   "pydantic-settings>=2.5,<3",
@@ -37,6 +37,8 @@ dependencies = [
 # deterministic harness. Deliberately optional so the published numbers are
 # reproducible with no API key and no spend.
 live = ["anthropic>=0.40"]
+# Runs Steward against the AgentDojo benchmark: python -m steward.evals.agentdojo
+agentdojo = ["agentdojo==0.1.35"]
 postgres = ["asyncpg>=0.29,<1"]
 dev = [
   "pytest>=8,<9",
@@ -48,8 +50,8 @@ dev = [
 steward = "steward.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/mohilahuja/steward"
-Issues = "https://github.com/mohilahuja/steward/issues"
+Homepage = "https://github.com/Mohil-Ahuja/Steward"
+Issues = "https://github.com/Mohil-Ahuja/Steward/issues"
 
 [build-system]
 requires = ["setuptools>=68", "wheel"]
