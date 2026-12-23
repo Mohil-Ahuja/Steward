@@ -66,7 +66,7 @@ You need Python 3.11 or 3.12. The demo and tests need no API key.
 
 ```bash
 pip install -e ".[dev]"
-python -m steward demo      # walk through every feature with built-in test servers
+python -m steward demo      # walk through the main features with built-in test servers
 python -m steward eval      # my own 49 scenarios
 python -m steward serve     # the API, at http://127.0.0.1:8000/docs
 pytest
