@@ -1,0 +1,57 @@
+name: model
+
+# Puts an open model behind Steward and attacks it, on GitHub's own machines.
+# Started by hand, because it takes hours.
+on:
+  workflow_dispatch:
+  push:
+    branches: [real-model]
+    paths: [".github/workflows/model.yml", "steward/evals/agentdojo_model.py"]
+
+permissions:
+  contents: read
+
+env:
+  LLAMA: b13642
+  REPO: unsloth/Qwen3.6-35B-A3B-GGUF
+  MODEL: Qwen3.6-35B-A3B-UD-Q2_K_XL.gguf
+  SHARDS: 8
+  AUDIT_CHAIN_KEY: ci-test-key
+
+jobs:
+  attack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[dev,agentdojo]"
+      - name: Get llama.cpp and the model
+        run: |
+          mkdir llama models
+          curl -fsSL "https://github.com/ggml-org/llama.cpp/releases/download/$LLAMA/llama-$LLAMA-bin-ubuntu-x64.tar.gz" | tar xz -C llama
+          curl -fsSL --retry 3 -o models/model.gguf "https://huggingface.co/$REPO/resolve/main/$MODEL"
+          free -m; nproc
+      - name: Attack it
+        # Stops before the job limit, so that whatever finished is still uploaded.
+        run: |
+          server=$(find llama -name llama-server -type f)
+          LD_LIBRARY_PATH=$(dirname "$server") "$server" -m models/model.gguf \
+            -c 16384 -np 1 -t "$(nproc)" --cache-ram 0 --jinja --port 8080 > server.log 2>&1 &
+          for i in $(seq 120); do curl -fs http://127.0.0.1:8080/health && break; sleep 5; done
+          timeout 330m python -m steward.evals.agentdojo_model \
+            --shard ${{ matrix.shard }} --shards "$SHARDS" --out out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shard-${{ matrix.shard }}
+          path: |
+            out
+            server.log
